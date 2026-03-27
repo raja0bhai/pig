@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #fff; width: 100vw; height: 100vh; overflow: hidden; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const CX = canvas.width / 2;
+const CY = canvas.height / 2 - 10;
+const SCALE = Math.min(canvas.width, canvas.height) / 720;
+
+// ── Timing ──
+const FORM_DELAY    = 200;
+const FORM_SPREAD   = 4500;
+const FORM_DUR      = 4000;
+const HOLD_AFTER    = 1200;
+const DISSOLVE_DUR  = 1800;
+const ALL_ARRIVED   = FORM_DELAY + FORM_SPREAD + FORM_DUR;
+const DISSOLVE_START = ALL_ARRIVED + HOLD_AFTER;
+
+// ── Offscreen for bouquet sampling ──
+const offB = document.createElement('canvas');
+offB.width = canvas.width; offB.height = canvas.height;
+const oB = offB.getContext('2d');
+
+// ── Offscreen for text sampling ──
+const offT = document.createElement('canvas');
+offT.width = canvas.width; offT.height = canvas.height;
+const oT = offT.getContext('2d');
+
+// ────────────────────────────────────────────────
+// DRAW PIG 🐷
+// ────────────────────────────────────────────────
+function drawBouquet(c, cx, cy) {
+  c.save(); c.translate(cx, cy); c.scale(SCALE, SCALE); c.globalAlpha=1;
+
+  const P = '#f48fb1';
+  const PD = '#f06292';
+  const PL = '#fce4ec';
+  const PN = '#e91e8c';
+  const BR = '#4e342e';
+
+  // ── BODY ──
+  c.beginPath(); c.ellipse(0, 60, 100, 85, 0, 0, Math.PI*2);
+  c.fillStyle=P; c.fill();
+
+  c.beginPath(); c.ellipse(20, 80, 70, 55, 0.2, 0, Math.PI*2);
+  c.fillStyle=PD; c.globalAlpha=0.18; c.fill(); c.globalAlpha=1;
+
+  // ── LEGS ──
+  c.beginPath(); c.ellipse(-55, 138, 22, 28, -0.15, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(-55, 158, 22, 12, 0, 0, Math.PI*2);
+  c.fillStyle='#ad1457'; c.fill();
+
+  c.beginPath(); c.ellipse(-12, 142, 22, 28, 0.1, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(-12, 162, 22, 12, 0, 0, Math.PI*2);
+  c.fillStyle='#ad1457'; c.fill();
+
+  c.beginPath(); c.ellipse(38, 140, 22, 28, -0.1, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(38, 160, 22, 12, 0, 0, Math.PI*2);
+  c.fillStyle='#ad1457'; c.fill();
+
+  c.beginPath(); c.ellipse(80, 138, 22, 28, 0.15, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(80, 158, 22, 12, 0, 0, Math.PI*2);
+  c.fillStyle='#ad1457'; c.fill();
+
+  // ── TAIL ──
+  c.beginPath();
+  c.moveTo(98, 30);
+  c.bezierCurveTo(130, 10, 145, 40, 125, 50);
+  c.bezierCurveTo(110, 58, 108, 42, 118, 38);
+  c.strokeStyle=PD; c.lineWidth=6; c.lineCap='round'; c.stroke();
+
+  // ── HEAD ──
+  c.beginPath(); c.ellipse(0, -70, 82, 75, 0, 0, Math.PI*2);
+  c.fillStyle=P; c.fill();
+
+  c.beginPath(); c.ellipse(-18, -90, 35, 28, -0.3, 0, Math.PI*2);
+  c.fillStyle=PL; c.globalAlpha=0.45; c.fill(); c.globalAlpha=1;
+
+  // ── EARS ──
+  c.beginPath(); c.ellipse(-62, -130, 28, 38, -0.4, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(-62, -130, 16, 24, -0.4, 0, Math.PI*2);
+  c.fillStyle=PN; c.globalAlpha=0.6; c.fill(); c.globalAlpha=1;
+
+  c.beginPath(); c.ellipse(62, -130, 28, 38, 0.4, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(62, -130, 16, 24, 0.4, 0, Math.PI*2);
+  c.fillStyle=PN; c.globalAlpha=0.6; c.fill(); c.globalAlpha=1;
+
+  // ── SNOUT ──
+  c.beginPath(); c.ellipse(0, -45, 38, 28, 0, 0, Math.PI*2);
+  c.fillStyle=PD; c.fill();
+  c.beginPath(); c.ellipse(-8, -52, 20, 14, -0.2, 0, Math.PI*2);
+  c.fillStyle=PL; c.globalAlpha=0.35; c.fill(); c.globalAlpha=1;
+  c.beginPath(); c.ellipse(-14, -44, 8, 6, 0.3, 0, Math.PI*2);
+  c.fillStyle='#c2185b'; c.fill();
+  c.beginPath(); c.ellipse(14, -44, 8, 6, -0.3, 0, Math.PI*2);
+  c.fillStyle='#c2185b'; c.fill();
+
+  // ── EYES ──
+  c.beginPath(); c.ellipse(-30, -88, 16, 18, 0, 0, Math.PI*2);
+  c.fillStyle='#fff'; c.fill();
+  c.beginPath(); c.ellipse(-28, -88, 9, 11, 0, 0, Math.PI*2);
+  c.fillStyle=BR; c.fill();
+  c.beginPath(); c.arc(-24, -93, 3.5, 0, Math.PI*2);
+  c.fillStyle='#fff'; c.fill();
+
+  c.beginPath(); c.ellipse(30, -88, 16, 18, 0, 0, Math.PI*2);
+  c.fillStyle='#fff'; c.fill();
+  c.beginPath(); c.ellipse(32, -88, 9, 11, 0, 0, Math.PI*2);
+  c.fillStyle=BR; c.fill();
+  c.beginPath(); c.arc(36, -93, 3.5, 0, Math.PI*2);
+  c.fillStyle='#fff'; c.fill();
+
+  // ── SMILE ──
+  c.beginPath();
+  c.arc(0, -52, 20, 0.15, Math.PI-0.15);
+  c.strokeStyle='#c2185b'; c.lineWidth=4; c.lineCap='round'; c.stroke();
+
+  // ── BLUSH ──
+  c.beginPath(); c.ellipse(-52, -68, 16, 10, 0, 0, Math.PI*2);
+  c.fillStyle='#f06292'; c.globalAlpha=0.4; c.fill();
+  c.beginPath(); c.ellipse(52, -68, 16, 10, 0, 0, Math.PI*2);
+  c.fill(); c.globalAlpha=1;
+
+  c.restore();
+}
+
+// ────────────────────────────────────────────────
+// DRAW TEXT "for you" — pura pink
+// ────────────────────────────────────────────────
+function drawTextMask(c, cx, ty) {
+  const fs = Math.min(canvas.width, canvas.height) * 0.11;
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.font = `900 ${fs}px Georgia, serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  // Pura pink — ek hi color
+  c.fillStyle = '#e91e8c';
+  c.fillText('for you', cx, ty);
+}
+
+// ────────────────────────────────────────────────
+// SAMPLE pixels
+// ────────────────────────────────────────────────
+function samplePixels(c, canvas2, count, bgColor) {
+  const d = c.getImageData(0,0,canvas2.width,canvas2.height).data;
+  const pts = [];
+  const [br,bg,bb] = bgColor;
+  for(let y=0;y<canvas2.height;y++){
+    for(let x=0;x<canvas2.width;x++){
+      const i=(y*canvas2.width+x)*4;
+      const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+      if(a>10 && (Math.abs(r-br)>12||Math.abs(g-bg)>12||Math.abs(b-bb)>12))
+        pts.push({x,y,r,g,b});
+    }
+  }
+  for(let i=pts.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pts[i],pts[j]]=[pts[j],pts[i]];
+  }
+  return pts.slice(0,count);
+}
+
+// ────────────────────────────────────────────────
+// PARTICLE — Pink Circles (hearts ki jagah)
+// ────────────────────────────────────────────────
+class Particle {
+  constructor(target, delayOffset, noDissolve) {
+    const W=canvas.width, H=canvas.height;
+    const side=Math.floor(Math.random()*4);
+    if(side===0){this.x=Math.random()*W;this.y=-12;}
+    else if(side===1){this.x=W+12;this.y=Math.random()*H;}
+    else if(side===2){this.x=Math.random()*W;this.y=H+12;}
+    else{this.x=-12;this.y=Math.random()*H;}
+    this.sx=this.x; this.sy=this.y;
+    this.tx=target.x; this.ty=target.y;
+    this.r=target.r; this.g=target.g; this.b=target.b;
+    this.size=2.4+Math.random()*2.8;
+    this.delay = FORM_DELAY + Math.random()*FORM_SPREAD + (delayOffset||0);
+    this.duration = FORM_DUR + Math.random()*600;
+    this.t0 = performance.now() + this.delay;
+    this.arriveTime = this.t0 + this.duration;
+    this.alpha=0; this.arrived=false;
+    this.ax=(Math.random()-.5)*80;
+    this.ay=(Math.random()-.5)*80;
+    this.noDissolve = !!noDissolve;
+    this.dissolveAlpha=1;
+  }
+
+  update(now) {
+    if(!this.arrived) {
+      if(now < this.t0) return;
+      const t=Math.min(1,(now-this.t0)/this.duration);
+      const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+      const arc=Math.sin(t*Math.PI);
+      this.x=this.sx+(this.tx-this.sx)*e+this.ax*arc;
+      this.y=this.sy+(this.ty-this.sy)*e+this.ay*arc;
+      this.alpha=Math.min(1,t*5);
+      if(t>=1){this.arrived=true;this.x=this.tx;this.y=this.ty;this.alpha=1;}
+    }
+    if(!this.noDissolve && now > DISSOLVE_START) {
+      const dt = Math.min(1,(now-DISSOLVE_START)/DISSOLVE_DUR);
+      this.dissolveAlpha = 1-dt;
+      if(this.arrived) {
+        const drift = dt * 40;
+        const angle = Math.atan2(this.ty - CY, this.tx - CX);
+        this.x = this.tx + Math.cos(angle)*drift + Math.sin(now*0.001+this.tx)*drift*0.3;
+        this.y = this.ty + Math.sin(angle)*drift;
+      }
+    }
+  }
+
+  draw() {
+    const a = this.alpha * this.dissolveAlpha;
+    if(a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = `rgb(${this.r},${this.g},${this.b})`;
+    ctx.translate(this.x, this.y);
+    // ✅ Circle draw karo — heart ki jagah
+    ctx.beginPath();
+    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── Falling ambient circles (rain) ──
+class Rain {
+  constructor(){this.reset(true);}
+  reset(init){
+    this.x=Math.random()*canvas.width;
+    this.y=init?Math.random()*-canvas.height:-10;
+    this.vy=.35+Math.random()*.6;
+    this.vx=(Math.random()-.5)*.3;
+    this.sz=3+Math.random()*4.5;
+    // Sirf pink shades
+    const cols=['#f48fb1','#f06292','#e91e8c','#fce4ec','#f8bbd0','#ec407a','#ad1457','#ff80ab'];
+    this.color=cols[Math.floor(Math.random()*cols.length)];
+    this.alpha=.3+Math.random()*.3;
+    this.st=performance.now()+(init?0:5500+Math.random()*2000);
+  }
+  update(){
+    if(performance.now()<this.st)return;
+    this.y+=this.vy;this.x+=this.vx;
+    if(this.y>canvas.height+10)this.reset(false);
+  }
+  draw(){
+    if(performance.now()<this.st)return;
+    ctx.save();
+    ctx.globalAlpha=this.alpha*.55;
+    ctx.fillStyle=this.color;
+    ctx.translate(this.x,this.y);
+    // ✅ Circle
+    ctx.beginPath();
+    ctx.arc(0, 0, this.sz, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ────────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────────
+
+// 1. Sample bouquet
+oB.fillStyle='#ffffff';
+oB.fillRect(0,0,offB.width,offB.height);
+drawBouquet(oB, CX, CY);
+const bTargets = samplePixels(oB, offB, 2000, [255,255,255]);
+
+// 2. Sample text
+const bouquetBottom = CY + 170 * SCALE;
+const TEXT_Y = bouquetBottom + 65;
+drawTextMask(oT, CX, TEXT_Y);
+const tTargets = samplePixels(oT, offT, 700, [0,0,0]);
+
+// 3. Create particles
+const bParticles = bTargets.map(t => new Particle(t, 0, true));
+const tParticles = tTargets.map(t => new Particle(t, 200, true));
+
+const rain = Array.from({length:40},()=>new Rain());
+
+// ── loop ──
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const now=performance.now();
+  for(const p of bParticles){p.update(now);p.draw();}
+  for(const p of tParticles){p.update(now);p.draw();}
+  for(const r of rain){r.update();r.draw();}
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
